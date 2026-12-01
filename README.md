@@ -8,5 +8,5 @@ Simple Task Manager (HTML, CSS, JavaScript) with a Supabase database and REST AP
 
 ## Pull Requests
 
-- My Pull Request to my partner's repository: _add link here_
-- Partner's Pull Request merged into this repository: _add link here_
+- My Pull Request to my partner's repository: https://github.com/vistula-team-project-73686/vistula-task-manager/pull/1
+- Partner's Pull Request merged into this repository: https://github.com/vistula-team-project-73795/vistula-task-manager/pull/1

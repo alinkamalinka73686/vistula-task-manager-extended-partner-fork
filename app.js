@@ -1,7 +1,7 @@
-let BASE = "";          // адрес REST API: .../rest/v1/
+let BASE = "";
 let HEADERS = {};
 let editingId = null;
-let categories = [];    // список категорий (чтобы заполнять выпадающие списки)
+let categories = [];
 
 const form = document.getElementById("task-form");
 const titleInput = document.getElementById("task-title");
@@ -21,7 +21,6 @@ function setStatus(text, type) {
   statusEl.className = type || "";
 }
 
-// Один запрос к Supabase. path — например "tasks?select=*"
 async function api(path, options = {}) {
   const res = await fetch(BASE + path, {
     ...options,
@@ -52,17 +51,13 @@ async function init() {
   }
 }
 
-// ---------- Категории ----------
-
-// GET /categories?select=*
 async function loadCategories() {
   categories = await api("categories?select=*&order=id.asc");
   fillCategorySelects();
 }
 
-// Заполняет два выпадающих списка: в форме и в фильтре
 function fillCategorySelects() {
-  const oldFilter = filterCategory.value; // запоминаем выбор, чтобы он не сбросился
+  const oldFilter = filterCategory.value; 
   categorySelect.innerHTML = "";
   filterCategory.innerHTML = "";
 
@@ -77,7 +72,6 @@ function fillCategorySelects() {
   filterCategory.value = oldFilter;
 }
 
-// POST /categories
 categoryForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = categoryNameInput.value.trim();
@@ -99,9 +93,7 @@ categoryForm.addEventListener("submit", async (e) => {
   }
 });
 
-// ---------- Задачи ----------
 
-// GET /tasks?select=*,categories(name) + фильтры
 async function loadTasks() {
   try {
     let query = "tasks?select=*,categories(name)&order=id.asc";
@@ -148,7 +140,6 @@ function render(tasks) {
     desc.className = "task-description";
     desc.textContent = t.description || "";
 
-    // Название категории рядом с задачей
     const category = document.createElement("div");
     category.className = "task-category";
     category.textContent = "Category: " + (t.categories ? t.categories.name : "none");
@@ -165,7 +156,6 @@ function render(tasks) {
     toggle.textContent = t.completed ? "Mark incomplete" : "Mark complete";
     toggle.addEventListener("click", () => toggleTask(t));
 
-    // Выпадающий список для смены категории
     const changeCat = document.createElement("select");
     changeCat.appendChild(new Option("No category", ""));
     categories.forEach((c) => changeCat.appendChild(new Option(c.name, c.id)));
@@ -211,7 +201,6 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const title = titleInput.value.trim();
   const description = descInput.value.trim();
-  // если категория не выбрана, отправляем null
   const category_id = categorySelect.value ? Number(categorySelect.value) : null;
   if (!title) {
     setStatus("Title is required.", "error");
@@ -219,7 +208,7 @@ form.addEventListener("submit", async (e) => {
   }
   try {
     if (editingId === null) {
-      // POST /tasks
+
       await api("tasks", {
         method: "POST",
         headers: { Prefer: "return=minimal" },
@@ -227,7 +216,7 @@ form.addEventListener("submit", async (e) => {
       });
       setStatus("Task added.", "ok");
     } else {
-      // PATCH /tasks?id=eq.1
+
       await api("tasks?id=eq." + editingId, {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
@@ -255,7 +244,6 @@ async function toggleTask(t) {
   }
 }
 
-// Смена категории у существующей задачи (PATCH /tasks?id=eq.1)
 async function changeCategory(id, value) {
   try {
     await api("tasks?id=eq." + id, {

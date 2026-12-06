@@ -1,6 +1,3 @@
--- Vistula Task Manager Extended: demonstration tables
--- Run in Supabase: SQL Editor -> New query -> Run
-
 create table if not exists public.categories (
   id   bigint generated always as identity primary key,
   name text not null
@@ -35,7 +32,6 @@ create policy "demo tasks insert" on public.tasks for insert with check (true);
 create policy "demo tasks update" on public.tasks for update using (true) with check (true);
 create policy "demo tasks delete" on public.tasks for delete using (true);
 
--- Sample data
 insert into public.categories (name) values ('University'), ('Work'), ('Personal');
 
 insert into public.tasks (title, description, completed, category_id) values

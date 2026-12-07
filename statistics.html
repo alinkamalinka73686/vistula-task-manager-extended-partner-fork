@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #111827; color: #f3f4f6; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+    .card { background: #1f2937; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    h1, h2 { margin-top: 0; }
+    button { background: #6b8cff; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 16px; cursor: pointer; }
+    ul { padding-left: 20px; }
+    .error { color: #f87171; }
+    a { color: #8ab4ff; }
+  </style>
+</head>
+<body>
+  <h1>Task Statistics</h1>
+  <p>Implemented by student ID: <strong>73686</strong></p>
+  <p><a href="index.html">Back to Task Manager</a></p>
+
+  <div id="error" class="error"></div>
+
+  <div class="card">
+    <h2>Overview</h2>
+    <p>Total tasks: <strong id="total">-</strong></p>
+    <p>Completed tasks: <strong id="completed">-</strong></p>
+    <p>Incomplete tasks: <strong id="incomplete">-</strong></p>
+    <p>Completed percentage: <strong id="percent">-</strong></p>
+  </div>
+
+  <div class="card">
+    <h2>Tasks per category</h2>
+    <ul id="categories"></ul>
+  </div>
+
+  <button id="refresh">Refresh Statistics</button>
+
+  <script>
+    let SUPABASE_URL = "";
+    let SUPABASE_KEY = "";
+
+    async function loadConfig() {
+      const res = await fetch("config.json", { cache: "no-store" });
+      const cfg = await res.json();
+      SUPABASE_URL = cfg.supabaseUrl || cfg.SUPABASE_URL || cfg.url || cfg.supabase_url;
+      SUPABASE_KEY = cfg.supabaseKey || cfg.supabaseAnonKey || cfg.SUPABASE_ANON_KEY ||
+                     cfg.anonKey || cfg.anon_key || cfg.key || cfg.SUPABASE_KEY;
+      if (!SUPABASE_URL || !SUPABASE_KEY) {
+        throw new Error("config.json: Supabase URL or key not found");
+      }
+      SUPABASE_URL = SUPABASE_URL.replace(/\/+$/, "");
+    }
+
+    async function api(path) {
+      const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY
+        }
+      });
+      if (!res.ok) {
+        throw new Error("Error " + res.status + ": " + (await res.text()));
+      }
+      return res.json();
+    }
+
+    async function loadStatistics() {
+      const errorBox = document.getElementById("error");
+      errorBox.textContent = "";
+      try {
+        if (!SUPABASE_URL) await loadConfig();
+
+        const [tasks, categories] = await Promise.all([
+          api("tasks?select=id,completed,category_id"),
+          api("categories?select=id,name")
+        ]);
+
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.completed).length;
+        const incomplete = total - completed;
+        const percent = total === 0 ? 0 : (completed / total) * 100;
+
+        document.getElementById("total").textContent = total;
+        document.getElementById("completed").textContent = completed;
+        document.getElementById("incomplete").textContent = incomplete;
+        document.getElementById("percent").textContent = percent.toFixed(1) + "%";
+
+        const list = document.getElementById("categories");
+        list.innerHTML = "";
+        categories.forEach(c => {
+          const count = tasks.filter(t => t.category_id === c.id).length;
+          const li = document.createElement("li");
+          li.textContent = c.name + ": " + count;
+          list.appendChild(li);
+        });
+
+        const noCategory = tasks.filter(t => t.category_id === null).length;
+        if (noCategory > 0) {
+          const li = document.createElement("li");
+          li.textContent = "No category: " + noCategory;
+          list.appendChild(li);
+        }
+      } catch (e) {
+        errorBox.textContent = e.message;
+      }
+    }
+
+    document.getElementById("refresh").addEventListener("click", loadStatistics);
+    loadStatistics();
+  </script>
+</body>
+</html>

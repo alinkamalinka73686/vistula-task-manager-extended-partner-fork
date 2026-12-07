@@ -10,11 +10,9 @@ create table if not exists public.tasks (
   completed   boolean not null default false,
   category_id bigint references public.categories(id) on delete set null
 );
--- One-to-many: one category -> many tasks (tasks.category_id -> categories.id)
 
 create index if not exists tasks_category_id_idx on public.tasks(category_id);
 
--- Row Level Security (demo only: public read/write with the anon key)
 alter table public.categories enable row level security;
 alter table public.tasks      enable row level security;
 
